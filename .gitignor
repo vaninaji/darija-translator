@@ -1,0 +1,18 @@
+# Java / Maven
+target/
+*.class
+*.jar
+# IDE
+.idea/
+.vscode/
+*.iml
+# Node / React Native
+node_modules/
+.expo/
+# Python
+__pycache__/
+*.pyc
+.venv/
+# Secrets - NEVER commit these
+.env
+*.key
