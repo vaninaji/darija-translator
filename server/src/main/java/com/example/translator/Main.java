@@ -12,8 +12,8 @@ public class Main {
         ResourceConfig rc = new ResourceConfig()
                 .register(TranslatorResource.class)
                 .register(AuthFilter.class)
-                .register(JacksonFeature.class);
-
+                .register(JacksonFeature.class)
+                .register(CorsFilter.class);
 
         HttpServer server = GrizzlyHttpServerFactory.createHttpServer(
                 URI.create("http://0.0.0.0:" + port + "/api/"), rc);
