@@ -1,0 +1,52 @@
+@startuml
+package "com.example.translator" {
+  interface LlmService {
+    + translate(text: String): String
+  }
+  
+  class GeminiService implements LlmService {
+    - API_KEY: String
+    - MODEL: String
+    + translate(text: String): String
+  }
+  
+  class OllamaService implements LlmService {
+    - MODEL: String
+    + translate(text: String): String
+  }
+  
+  class TranslateResource {
+    - {static} CACHE: Map<String, String>
+    - llm: LlmService
+    + translate(req: TranslateRequest): Response
+  }
+  
+  class AuthFilter {
+    + filter(requestContext: ContainerRequestContext)
+  }
+  
+  class CorsFilter {
+    + filter(requestContext: ContainerRequestContext, responseContext: ContainerResponseContext)
+  }
+  
+  class Main {
+    + {static} main(args: String[])
+  }
+}
+
+package "com.example.translator.dto" {
+  class TranslateRequest {
+    - text: String
+    + getText(): String
+    + setText(text: String)
+  }
+  
+  class TranslateResponse {
+    - translation: String
+    + getTranslation(): String
+  }
+}
+
+TranslateResource --> LlmService : uses
+TranslateResource ..> TranslateRequest : consumes
+@enduml

@@ -1,0 +1,30 @@
+@startuml
+node "Client Tier" {
+  [Chrome Extension]
+  [Python CLI]
+  [PHP Web App]
+  [React Native App]
+}
+
+node "Backend Server (Host PC)" {
+  component "Jakarta EE Service\n(Grizzly / Jersey)" as Server {
+    [AuthFilter]
+    [CorsFilter]
+    [TranslateResource]
+    [In-Memory Cache]
+  }
+}
+
+cloud "External / Local Providers" {
+  [Gemini API]
+  [Ollama (Local LLM)]
+}
+
+[Chrome Extension] --> Server : HTTP POST /api/translate\n(Basic Auth)
+[Python CLI] --> Server : HTTP POST /api/translate
+[PHP Web App] --> Server : HTTP POST /api/translate
+[React Native App] --> Server : HTTP POST /api/translate
+
+[TranslateResource] --> [Gemini API] : HTTPS (Remote)
+[TranslateResource] --> [Ollama (Local LLM)] : HTTP localhost:11434
+@enduml
