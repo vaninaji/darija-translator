@@ -3,7 +3,7 @@ import { Text, TextInput, Button, ActivityIndicator, StyleSheet, ScrollView } fr
 import * as Speech from "expo-speech";
 import { encode } from "base-64";
 
-const API = "http://192.168.1.20:8080/api/translate"; // <-- your PC's LAN IP, never localhost
+const API = "https://nonmodifying-nonirately-sherika.ngrok-free.dev/api/translate";
 const AUTH = "Basic " + encode("admin:change-me"); // must match API_USER:API_PASS
 
 export default function App() {
@@ -18,7 +18,11 @@ export default function App() {
     try {
       const r = await fetch(API, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: AUTH },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: AUTH,
+          "ngrok-skip-browser-warning": "true",
+        },
         body: JSON.stringify({ text }),
       });
       if (r.status === 401) throw new Error("Wrong credentials");
