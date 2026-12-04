@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Darija Translator</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 12px; }
+        textarea { width: 100%; height: 90px; box-sizing: border-box; }
+        #out {
+            margin-top: 12px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            min-height: 60px;
+            font-size: 20px;
+            direction: rtl;
+            text-align: right;
+        }
+        button { margin: 6px 6px 0 0; padding: 6px 12px; cursor: pointer; }
+        details { margin-top: 16px; }
+        input { width: 100%; box-sizing: border-box; margin-bottom: 4px; }
+    </style>
+</head>
+<body>
+<h3>English to Darija</h3>
+<textarea id="src" placeholder="Select text on a page, or type here..."></textarea>
+<div>
+    <button id="go">Translate</button>
+    <button id="mic">Speak (EN)</button>
+    <button id="speak">Read aloud</button>
+    <button id="copy">Copy</button>
+</div>
+<div id="out"></div>
+<details>
+    <summary>Settings</summary>
+    <input id="url" placeholder="API URL">
+    <input id="user" placeholder="Username">
+    <input id="pass" placeholder="Password" type="password">
+    <button id="save">Save</button>
+</details>
+<script src="sidepanel.js"></script>
+</body>
+</html>
