@@ -11,8 +11,9 @@ public class Main {
         int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
         ResourceConfig rc = new ResourceConfig()
                 .register(TranslatorResource.class)
+                .register(AuthFilter.class)
                 .register(JacksonFeature.class);
-        // step 6 adds .register(AuthFilter.class), step 7 adds .register(CorsFilter.class)
+
 
         HttpServer server = GrizzlyHttpServerFactory.createHttpServer(
                 URI.create("http://0.0.0.0:" + port + "/api/"), rc);
