@@ -1,55 +1,45 @@
 package com.example.translator;
 
-import com.example.translator.dto.TranslateRequest;
-import com.example.translator.dto.TranslateResponse;
+import com.example.translator.dto.TranslateRequest; // Import du DTO
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-@Path("translate")
+@Path("/translate")
 public class TranslatorResource {
-    private static final LlmService LLM = LlmService.create();
-    private static final Map<String, String> CACHE = new ConcurrentHashMap<>();
 
-    @GET
-    @Produces(MediaType.APPLICATION_JSON)
-    public Response health() {
-        return Response.ok(Map.of("status", "ok")).build();
-    }
+    private static final Map<String, String> CACHE = new ConcurrentHashMap<>();
+    private final LlmService llm = LlmService.create();
 
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response translate(TranslateRequest req) {
-        if (req == null || req.getText() == null || req.getText().isBlank()) {
-            return error(400, "text is required");
-        }
-        String text = req.getText().trim();
-        if (text.length() > 5000) {
-            return error(400, "text too long (max 5000 characters)");
+    public Response translate(TranslateRequest req) { // Utiliser TranslateRequest ici
+        if (req == null || req.getText() == null || req.getText().trim().isEmpty()) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity(Map.of("error", "Field 'text' is required"))
+                    .build();
         }
 
-        String hit = CACHE.get(text);
-        if (hit != null) {
-            return Response.ok(new TranslateResponse(hit)).build();
+        String text = req.getText().trim();
+
+        String cached = CACHE.get(text);
+        if (cached != null) {
+            System.out.println("[CACHE HIT] Direct result for: " + text);
+            return Response.ok(Map.of("translation", cached, "cached", true)).build();
         }
 
         try {
-            String out = LLM.translate(text);
-            if (CACHE.size() > 500) {
-                CACHE.clear();
-            }
-            CACHE.put(text, out);
-            return Response.ok(new TranslateResponse(out)).build();
+            System.out.println("[LLM CALL] Fetching translation for: " + text);
+            String translation = llm.translate(text);
+            CACHE.put(text, translation);
+            return Response.ok(Map.of("translation", translation, "cached", false)).build();
         } catch (Exception e) {
-            e.printStackTrace();
-            return error(502, "LLM call failed: " + e.getMessage());
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity(Map.of("error", "LLM call failed: " + e.getMessage()))
+                    .build();
         }
-    }
-
-    private Response error(int status, String msg) {
-        return Response.status(status).entity(Map.of("error", msg)).build();
     }
 }

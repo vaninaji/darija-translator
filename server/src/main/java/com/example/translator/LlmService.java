@@ -9,6 +9,8 @@ public interface LlmService {
     String translate(String text) throws Exception;
 
     static LlmService create() {
-        return new GeminiService();
+        return "ollama".equalsIgnoreCase(System.getenv("LLM_PROVIDER"))
+                ? new OllamaService()
+                : new GeminiService();
     }
 }
