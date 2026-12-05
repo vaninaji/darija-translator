@@ -37,7 +37,13 @@ public class GeminiService implements LlmService {
                 .header("x-goog-api-key", key)
                 .POST(HttpRequest.BodyPublishers.ofString(om.writeValueAsString(root), StandardCharsets.UTF_8))
                 .build();
-        HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        HttpResponse<String> res = null;
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            res = http.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            int s = res.statusCode();
+            if (s != 503 && s != 429) break;
+            if (attempt < 3) Thread.sleep(2000L * attempt);
+        }
         if (res.statusCode() != 200) {
             String b = res.body();
             throw new RuntimeException("Gemini HTTP " + res.statusCode() + ": "
