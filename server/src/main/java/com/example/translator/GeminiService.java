@@ -11,10 +11,10 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
 public class GeminiService implements LlmService {
-    private static final String MODEL =
-            System.getenv().getOrDefault("GEMINI_MODEL", "gemini-4-hydrogen");
-    private static final String URL =
-            "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent";
+    // GEMINI_MODELS="gemini-3.5-flash-lite,gemini-4-hydrogen" (fastest first); falls back to GEMINI_MODEL
+    private static final String[] MODELS = System.getenv()
+            .getOrDefault("GEMINI_MODELS", System.getenv().getOrDefault("GEMINI_MODEL", "gemini-4-hydrogen"))
+            .split("\\s*,\\s*");
     private final HttpClient http = HttpClient.newHttpClient();
     private final ObjectMapper om = new ObjectMapper();
 
@@ -30,37 +30,45 @@ public class GeminiService implements LlmService {
         String level = System.getenv("GEMINI_THINKING_LEVEL");
         if (level != null && !level.isBlank())
             root.putObject("generationConfig").putObject("thinkingConfig").put("thinkingLevel", level.trim());
+        String body = om.writeValueAsString(root);
 
-        HttpRequest req = HttpRequest.newBuilder(URI.create(URL))
-                .timeout(Duration.ofSeconds(60))
-                .header("Content-Type", "application/json")
-                .header("x-goog-api-key", key)
-                .POST(HttpRequest.BodyPublishers.ofString(om.writeValueAsString(root), StandardCharsets.UTF_8))
-                .build();
-        HttpResponse<String> res = null;
-        for (int attempt = 1; attempt <= 3; attempt++) {
-            res = http.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            int s = res.statusCode();
-            if (s != 503 && s != 429) break;
-            if (attempt < 3) Thread.sleep(2000L * attempt);
+        String lastError = "no model tried";
+        for (String model : MODELS) {
+            String url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
+            HttpRequest req = HttpRequest.newBuilder(URI.create(url))
+                    .timeout(Duration.ofSeconds(20))
+                    .header("Content-Type", "application/json")
+                    .header("x-goog-api-key", key)
+                    .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
+                    .build();
+            try {
+                HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                int s = res.statusCode();
+                if (s == 200) {
+                    String out = extract(om.readTree(res.body()));
+                    if (!out.isEmpty()) return out;
+                    lastError = model + ": empty answer";
+                    continue;
+                }
+                String b = res.body();
+                lastError = model + " HTTP " + s + ": " + (b.length() > 200 ? b.substring(0, 200) : b);
+                if (s == 503 || s == 429 || s == 404 || s == 500) {
+                    System.err.println("[FALLBACK] " + model + " failed with " + s);
+                    continue;                      // try the next model
+                }
+                throw new RuntimeException("Gemini " + lastError);   // 400/403: no point trying others
+            } catch (java.net.http.HttpTimeoutException e) {
+                lastError = model + ": timeout";
+                System.err.println("[FALLBACK] " + model + " timed out");
+            }
         }
-        if (res.statusCode() != 200) {
-            String b = res.body();
-            throw new RuntimeException("Gemini HTTP " + res.statusCode() + ": "
-                    + (b.length() > 300 ? b.substring(0, 300) : b));
-        }
+        throw new RuntimeException("All Gemini models failed. Last: " + lastError);
+    }
 
-        JsonNode doc = om.readTree(res.body());
+    private String extract(JsonNode doc) {
         StringBuilder sb = new StringBuilder();
         for (JsonNode p : doc.at("/candidates/0/content/parts"))
-            if (!p.path("thought").asBoolean(false))
-                sb.append(p.path("text").asText(""));
-        String out = sb.toString().trim();
-        if (out.isEmpty()) {
-            String why = doc.at("/promptFeedback/blockReason")
-                    .asText(doc.at("/candidates/0/finishReason").asText("unknown"));
-            throw new RuntimeException("Empty answer from Gemini (" + why + ")");
-        }
-        return out;
+            if (!p.path("thought").asBoolean(false)) sb.append(p.path("text").asText(""));
+        return sb.toString().trim();
     }
 }
