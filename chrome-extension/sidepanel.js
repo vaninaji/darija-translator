@@ -37,8 +37,6 @@ async function translate(text) {
 }
 
 // Takes a pending selection once: ignores old ones (stale) and ones already handled (dedupe).
-
-}
 function handlePending(p) {
     if (!p || !p.text || p.ts <= lastTs || Date.now() - p.ts > 15000) return;
     lastTs = p.ts;
@@ -47,18 +45,28 @@ function handlePending(p) {
         translate(p.text);
     }
 }
-chrome.storage.onChanged.addListener((ch, area) => { // panel already open
+
+chrome.storage.onChanged.addListener((ch, area) => {
     if (area === "session" && ch.pending) handlePending(ch.pending.newValue);
 });
 
-chrome.storage.session.get("pending").then(({ pending }) => handlePending(pending)); // panel just opened
+chrome.storage.session.get("pending").then(({ pending }) => handlePending(pending));
 
 $("go").onclick = () => translate($("src").value);
 $("copy").onclick = () => navigator.clipboard.writeText($("out").textContent);
 
+// Voice handling with fallback array initialization
+let cachedVoices = [];
+function updateVoices() {
+    cachedVoices = speechSynthesis.getVoices();
+}
+if (typeof speechSynthesis !== "undefined") {
+    speechSynthesis.onvoiceschanged = updateVoices;
+    updateVoices();
+}
 
 function arabicVoice() {
-    const v = speechSynthesis.getVoices();
+    const v = cachedVoices.length ? cachedVoices : speechSynthesis.getVoices();
     return v.find((x) => x.lang === "ar-MA") || v.find((x) => x.lang.startsWith("ar")) || null;
 }
 
@@ -101,16 +109,17 @@ $("mic").onclick = () => {
     rec.start();
 };
 
-// Settings
+// Settings initialization and save handler
 getCfg().then((c) => {
     $("url").value = c.url;
     $("user").value = c.user;
     $("pass").value = c.pass;
 });
 
-$("save").onclick = () =>
+$("save").onclick = () => {
     chrome.storage.local.set({
         url: $("url").value,
         user: $("user").value,
         pass: $("pass").value
     });
+};

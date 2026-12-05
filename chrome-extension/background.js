@@ -16,3 +16,11 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
         pending: { text: info.selectionText, ts: Date.now() }
     });
 });
+
+chrome.runtime.onMessage.addListener((msg) => {
+    if (msg && msg.type === "selection" && msg.text) {
+        chrome.storage.session.set({
+            pending: { text: msg.text, ts: Date.now(), autoTranslate: false }
+        });
+    }
+});

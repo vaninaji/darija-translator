@@ -5,9 +5,11 @@ function pushSelection() {
     const text = (window.getSelection()?.toString() || "").trim();
     if (!text || text.length > 2000 || text === lastSent) return;
     lastSent = text;
-    chrome.storage.session.set({
-        pending: { text, ts: Date.now(), autoTranslate: false }
-    });
+    try {
+        chrome.runtime.sendMessage({ type: "selection", text });
+    } catch (e) {
+        // extension was reloaded; refresh the page to reconnect
+    }
 }
 
 document.addEventListener("mouseup", () => {
