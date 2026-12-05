@@ -1,7 +1,7 @@
 <?php
 $api = "http://localhost:8080/api/translate";
 $user = "admin";
-$pass = "change-me";
+$pass = "secret";
 $text = trim($_POST["text"] ?? "");
 $result = "";
 $error = "";

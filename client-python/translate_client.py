@@ -23,7 +23,7 @@ def main():
     ap.add_argument("text", nargs="*", help="text to translate (omit for interactive mode)")
     ap.add_argument("--url", default="http://localhost:8080/api/translate")
     ap.add_argument("-u", "--user", default="admin")
-    ap.add_argument("-p", "--password", default="change-me")
+    ap.add_argument("-p", "--password", default="secret")
     a = ap.parse_args()
 
     if a.text:

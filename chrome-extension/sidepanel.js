@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const DEFAULTS = {
     url: "http://localhost:8080/api/translate",
     user: "admin",
-    pass: "change-me"
+    pass: "secret"
 };
 let lastTs = 0;
 
@@ -37,13 +37,16 @@ async function translate(text) {
 }
 
 // Takes a pending selection once: ignores old ones (stale) and ones already handled (dedupe).
+
+}
 function handlePending(p) {
-    if (!p || p.ts <= lastTs || Date.now() - p.ts > 10000) return;
+    if (!p || !p.text || p.ts <= lastTs || Date.now() - p.ts > 15000) return;
     lastTs = p.ts;
     $("src").value = p.text;
-    translate(p.text);
+    if (p.autoTranslate !== false) {
+        translate(p.text);
+    }
 }
-
 chrome.storage.onChanged.addListener((ch, area) => { // panel already open
     if (area === "session" && ch.pending) handlePending(ch.pending.newValue);
 });
@@ -53,7 +56,7 @@ chrome.storage.session.get("pending").then(({ pending }) => handlePending(pendin
 $("go").onclick = () => translate($("src").value);
 $("copy").onclick = () => navigator.clipboard.writeText($("out").textContent);
 
-// Text-to-speech: prefer an installed Moroccan voice, then any Arabic voice
+
 function arabicVoice() {
     const v = speechSynthesis.getVoices();
     return v.find((x) => x.lang === "ar-MA") || v.find((x) => x.lang.startsWith("ar")) || null;
