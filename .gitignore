@@ -16,3 +16,8 @@ __pycache__/
 # Secrets - NEVER commit these
 .env
 *.key
+run.local.*
+body.json
+empty.json
+.dist/
+config.js
