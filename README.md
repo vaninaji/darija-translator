@@ -193,39 +193,39 @@ darija-translator/
 ## Testing
 
 ### Server and endpoint
-![Health check](docs/screenshots/01-health-check.png)
-![Valid request (cURL)](docs/screenshots/02-curl-valid-200.png)
-![Valid request (Postman)](docs/screenshots/04-postman-valid-200.png)
+![Health check](docs/Screenshots/01-health-check.png)
+![Valid request (cURL)](docs/Screenshots/02-curl-valid-200.png)
+![Valid request (Postman)](docs/Screenshots/04-postman-valid-200.png)
 
 ### Error handling
-![Empty text returns 400 (cURL)](docs/screenshots/03-curl-empty-400.png)
-![Empty text returns 400 (Postman)](docs/screenshots/05-postman-empty-400.png)
-![Invalid JSON returns 400](docs/screenshots/06-postman-invalid-json-400.png)
+![Empty text returns 400 (cURL)](docs/Screenshots/03-curl-empty-400.png)
+![Empty text returns 400 (Postman)](docs/Screenshots/05-postman-empty-400.png)
+![Invalid JSON returns 400](docs/Screenshots/06-postman-invalid-json-400.png)
 
 ### Basic authentication
 No credentials: 401. Wrong password: 401. Correct credentials: 200.
-![Auth: 401, 401, 200](docs/screenshots/07-auth-401-401-200.png)
+![Auth: 401, 401, 200](docs/Screenshots/07-auth-401-401-200.png)
 
 ### CORS preflight
-![CORS preflight](docs/screenshots/08-cors-preflight.png)
+![CORS preflight](docs/Screenshots/08-cors-preflight.png)
 
 ### Local model (Ollama) comparison
-![Ollama result](docs/screenshots/09-ollama-result.png)
+![Ollama result](docs/Screenshots/09-ollama-result.png)
 
 ## Client Guide
 
 ### 1. Python CLI
 python client-python/translate_client.py "Where is the train station?"
-![Python client](docs/screenshots/10-python-client.png)
+![Python client](docs/Screenshots/10-python-client.png)
 
 ### 2. PHP web client
 php -S localhost:8000
-![PHP client](docs/screenshots/11-php-client.png)
+![PHP client](docs/Screenshots/11-php-client.png)
 
 ### 3. Chrome extension
 (load unpacked steps)
-![Context menu](docs/screenshots/12-extension-menu.png)
+![Context menu](docs/Screenshots/12-extension-menu.png)
 
 
 ### 4. React Native app
-![Mobile app](docs/screenshots/13-mobile-app.png)
+![Mobile app](docs/Screenshots/13-mobile-app.png)
