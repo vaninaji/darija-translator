@@ -3,9 +3,8 @@ import { Text, TextInput, Button, ActivityIndicator, StyleSheet, ScrollView } fr
 import * as Speech from "expo-speech";
 import { encode } from "base-64";
 
-const API = "https://nonmodifying-nonirately-sherika.ngrok-free.dev/api/translate";
-const AUTH = "Basic " + encode("admin:change-me"); // must match API_USER:API_PASS
-
+import { API, USER, PASS } from "./config";
+const AUTH = "Basic " + encode(USER + ":" + PASS);
 export default function App() {
   const [text, setText] = useState("");
   const [out, setOut] = useState("");
