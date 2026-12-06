@@ -72,7 +72,7 @@ All diagrams are in [`docs/`](docs), as PlantUML sources (`.puml`) and rendered 
 
 ### Server class diagram
 
-![Server class diagram](docs/class_diagram.png)
+![Server class diagram](docs/class_diagramm.png)
 
 ### Client structure
 
@@ -80,7 +80,7 @@ All diagrams are in [`docs/`](docs), as PlantUML sources (`.puml`) and rendered 
 
 ### Deployment
 
-![Deployment diagram](docs/deployment_diagram.png)
+![Deployment diagram](docs/deployment_diagramm.png)
 
 ### Sequence: translation request
 
