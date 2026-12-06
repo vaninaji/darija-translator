@@ -1,52 +1,118 @@
-@startuml
+@startuml class_diagram
+title Server - class diagram (com.example.translator)
+
+set separator none
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #444444
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #2563EB
+  BackgroundColor<<Provider>> #EFF6FF
+  BackgroundColor<<Resource>> #ECFDF5
+}
+hide empty members
+
 package "com.example.translator" {
-  interface LlmService {
-    + translate(text: String): String
-  }
-  
-  class GeminiService implements LlmService {
-    - API_KEY: String
-    - MODEL: String
-    + translate(text: String): String
-  }
-  
-  class OllamaService implements LlmService {
-    - MODEL: String
-    + translate(text: String): String
-  }
-  
-  class TranslateResource {
-    - {static} CACHE: Map<String, String>
-    - llm: LlmService
-    + translate(req: TranslateRequest): Response
-  }
-  
-  class AuthFilter {
-    + filter(requestContext: ContainerRequestContext)
-  }
-  
-  class CorsFilter {
-    + filter(requestContext: ContainerRequestContext, responseContext: ContainerResponseContext)
-  }
-  
+
   class Main {
     + {static} main(args: String[])
+  }
+
+  class TranslatorResource <<Resource>> {
+    @Path("/translate")
+    --
+    - {static} LLM: LlmService
+    - {static} PROVIDER: String
+    - {static} CACHE: Map<String, String>
+    --
+    + translate(req: TranslateRequest): Response
+    - error(status: int, msg: String): Response
+  }
+
+  interface LlmService {
+    {static} PROMPT: String
+    --
+    + translate(text: String): String
+    + {static} create(): LlmService
+  }
+
+  class GeminiService {
+    - models: String[]
+    - http: HttpClient
+    - om: ObjectMapper
+    --
+    + translate(text: String): String
+    - extract(doc: JsonNode): String
+  }
+
+  class OllamaService {
+    - MODEL: String
+    - http: HttpClient
+    - om: ObjectMapper
+    --
+    + translate(text: String): String
+  }
+
+  class AuthFilter <<Provider>> {
+    @Priority(AUTHENTICATION)
+    --
+    - {static} USER: byte[]
+    - {static} PASS: byte[]
+    --
+    + filter(ctx: ContainerRequestContext)
+    - valid(b64: String): boolean
+  }
+
+  class CorsFilter <<Provider>> {
+    + filter(req: ContainerRequestContext,\n        res: ContainerResponseContext)
   }
 }
 
 package "com.example.translator.dto" {
   class TranslateRequest {
     - text: String
+    --
     + getText(): String
     + setText(text: String)
   }
-  
-  class TranslateResponse {
-    - translation: String
-    + getTranslation(): String
+}
+
+package "jakarta.ws.rs.container" <<Frame>> {
+  interface ContainerRequestFilter {
+    + filter(ctx: ContainerRequestContext)
+  }
+  interface ContainerResponseFilter {
+    + filter(req, res)
   }
 }
 
-TranslateResource --> LlmService : uses
-TranslateResource ..> TranslateRequest : consumes
+Main ..> TranslatorResource : registers
+Main ..> AuthFilter : registers
+Main ..> CorsFilter : registers
+
+TranslatorResource --> LlmService : uses
+TranslatorResource ..> TranslateRequest : consumes (JSON)
+
+LlmService <|.. GeminiService
+LlmService <|.. OllamaService
+LlmService ..> GeminiService : create() if LLM_PROVIDER=gemini
+LlmService ..> OllamaService : create() if LLM_PROVIDER=ollama
+
+ContainerRequestFilter <|.. AuthFilter
+ContainerResponseFilter <|.. CorsFilter
+
+note right of TranslatorResource
+  Responses (as JSON Map):
+  200 {translation, cached}
+  400 {error}   502 {error}
+end note
+
+note bottom of AuthFilter
+  Runs before the resource.
+  Skips OPTIONS (CORS preflight).
+  Returns 401 + WWW-Authenticate.
+end note
+
 @enduml

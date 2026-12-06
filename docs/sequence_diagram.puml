@@ -1,0 +1,52 @@
+@startuml sequence_diagram
+title POST /api/translate - server flow
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam ParticipantBackgroundColor #EFF6FF
+skinparam ParticipantBorderColor #2563EB
+
+actor User
+participant "Client\n(extension, Python,\nPHP, mobile)" as C
+participant AuthFilter as A
+participant TranslatorResource as R
+participant "LlmService\n(Gemini / Ollama)" as L
+participant "Gemini API" as G
+participant CorsFilter as CF
+
+User -> C : text to translate
+C -> A : POST /api/translate\nAuthorization: Basic ...\n{"text": "..."}
+
+alt missing or wrong credentials
+  A --> C : 401 Unauthorized\nWWW-Authenticate: Basic realm=translator
+else valid credentials
+  A -> R : translate(TranslateRequest)
+  alt text empty or longer than 5000 characters
+    R --> C : 400 {"error": "..."}
+  else result already in cache
+    R --> C : 200 {"translation": "...", "cached": true}
+  else cache miss
+    R -> L : translate(text)
+    loop each model until one answers\n(503, 429, 404 or timeout -> next model)
+      L -> G : generateContent (system prompt + text)
+      G --> L : HTTP status + JSON
+    end
+    alt a model answered
+      L --> R : Darija text
+      R -> R : CACHE.put(provider + text)
+      R --> C : 200 {"translation": "...", "cached": false}
+    else every model failed
+      L --> R : exception
+      R --> C : 502 {"error": "LLM call failed: ..."}
+    end
+  end
+end
+
+note over CF
+  CorsFilter adds Access-Control-Allow-*
+  headers to every response, including 401
+end note
+
+C --> User : display Darija text
+
+@enduml

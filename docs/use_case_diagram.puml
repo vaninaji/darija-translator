@@ -1,0 +1,54 @@
+@startuml use_case_diagram
+title Use case diagram
+
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+}
+left to right direction
+
+actor "User" as U
+actor "Developer" as D
+actor "Gemini API" as G <<external>>
+actor "Ollama" as O <<local>>
+
+rectangle "Darija Translator" {
+  usecase "Translate English text\nto Darija" as UC1
+  usecase "Select text on a web page" as UC2
+  usecase "Translate from the\nright-click menu" as UC3
+  usecase "Read translation aloud" as UC4
+  usecase "Speak English\n(voice input)" as UC5
+  usecase "Copy translation" as UC6
+  usecase "Authenticate\n(HTTP Basic)" as UC7
+  usecase "Return cached translation" as UC8
+  usecase "Call the LLM provider" as UC9
+  usecase "Configure URL and credentials" as UC10
+  usecase "Start the server and\nset environment variables" as UC11
+  usecase "Switch provider\n(Gemini / Ollama)" as UC12
+}
+
+U --> UC1
+U --> UC2
+U --> UC3
+U --> UC4
+U --> UC5
+U --> UC6
+U --> UC10
+D --> UC11
+D --> UC12
+
+UC2 ..> UC1 : <<extend>>
+UC3 ..> UC1 : <<extend>>
+UC5 ..> UC1 : <<extend>>
+UC4 ..> UC1 : <<extend>>
+UC6 ..> UC1 : <<extend>>
+UC1 ..> UC7 : <<include>>
+UC1 ..> UC8 : <<include>>\n(if already translated)
+UC1 ..> UC9 : <<include>>\n(if not cached)
+UC12 ..> UC9
+
+UC9 --> G
+UC9 --> O
+
+@enduml

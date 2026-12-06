@@ -1,0 +1,63 @@
+@startuml client_diagram
+title Clients - structure and calls to the REST API
+
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam ArrowColor #444444
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #2563EB
+}
+skinparam database {
+  BackgroundColor #FEF9C3
+  BorderColor #A16207
+}
+
+package "chrome-extension (Manifest V3)" {
+  component "content.js\n(content script on web pages)" as CS
+  component "background.js\n(service worker)\ncontext menu, opens panel" as BG
+  component "sidepanel.html / sidepanel.js\n(UI, fetch, read aloud, voice input)" as SP
+  component "mic.html / mic.js\n(one-time mic permission)" as MIC
+  database "chrome.storage.session\n(pending selection)" as SESS
+  database "chrome.storage.local\n(url, user, password)" as LOC
+  component "Web Speech API\n(speech synthesis + recognition)" as WS
+}
+
+package "client-python" {
+  component "translate_client.py\n(argparse, requests)" as PY
+}
+
+package "client-php" {
+  component "index.php\n(HTML form + cURL)" as PHP
+}
+
+package "mobile-react-native (Expo)" {
+  component "App.js\n(fetch, expo-speech)" as RN
+  component "config.js (git-ignored)\nAPI, USER, PASS" as CFG
+}
+
+node "Java REST server" as API {
+  component "POST /api/translate\n(Basic Auth, JSON)" as EP
+}
+
+CS --> BG : sendMessage("selection", text)
+BG --> SESS : set pending
+SESS --> SP : onChanged / get
+SP --> LOC : read / save settings
+SP ..> MIC : opens tab if mic denied
+SP --> WS : read aloud / listen
+
+RN --> CFG : imports
+
+SP --> EP : fetch POST
+PY --> EP : requests.post
+PHP --> EP : cURL POST
+RN --> EP : fetch POST
+
+note bottom of EP
+  Every client sends:
+  Authorization: Basic base64(user:password)
+  {"text": "..."}  ->  {"translation": "...", "cached": ...}
+end note
+
+@enduml

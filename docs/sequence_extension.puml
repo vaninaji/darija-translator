@@ -1,0 +1,43 @@
+@startuml sequence_extension
+title Chrome extension - from selection to translation
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam ParticipantBackgroundColor #EFF6FF
+skinparam ParticipantBorderColor #2563EB
+
+actor User
+participant "Web page" as W
+participant "content.js" as CS
+participant "background.js" as BG
+database "storage.session" as S
+participant "sidepanel.js" as SP
+participant "REST server" as API
+participant "speechSynthesis" as TTS
+
+== A. Select text (fills the panel) ==
+User -> W : selects a sentence
+W -> CS : mouseup / keyup
+CS -> BG : runtime.sendMessage({type: "selection", text})
+BG -> S : set pending {text, ts, autoTranslate: false}
+S --> SP : storage.onChanged
+SP -> SP : handlePending(): fill textarea
+
+== B. Right-click: Translate to Darija ==
+User -> W : right-click > "Translate to Darija"
+W -> BG : contextMenus.onClicked(info, tab)
+BG -> SP : sidePanel.open(tabId) (first, synchronous)
+BG -> S : set pending {text, ts}
+S --> SP : onChanged / get pending
+SP -> SP : handlePending(): fill textarea
+
+== Translate ==
+SP -> API : POST /api/translate (Basic Auth, JSON)
+API --> SP : {"translation": "...", "cached": ...}
+SP -> User : show Darija text (right-to-left)
+
+== Read aloud ==
+User -> SP : click "Read Aloud"
+SP -> TTS : speak(text) with an Arabic voice (ar-MA, else ar-*, else ar-SA)
+
+@enduml

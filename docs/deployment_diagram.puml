@@ -1,30 +1,63 @@
-@startuml
-node "Client Tier" {
-  [Chrome Extension]
-  [Python CLI]
-  [PHP Web App]
-  [React Native App]
+@startuml deployment_diagram
+title Deployment diagram
+
+skinparam shadowing false
+skinparam ArrowColor #444444
+skinparam node {
+  BackgroundColor #F8FAFC
+  BorderColor #475569
+}
+skinparam cloud {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
 }
 
-node "Backend Server (Host PC)" {
-  component "Jakarta EE Service\n(Grizzly / Jersey)" as Server {
-    [AuthFilter]
-    [CorsFilter]
-    [TranslateResource]
-    [In-Memory Cache]
+node "User PC (Windows)" {
+  node "Google Chrome 114+" as CHR {
+    artifact "Darija Translator extension\n(side panel)" as EXT
+  }
+  artifact "translate_client.py\n(Python 3)" as PY
+  node "PHP built-in server\nphp -S localhost:8000" as PHPS {
+    artifact "index.php" as PHP
   }
 }
 
-cloud "External / Local Providers" {
-  [Gemini API]
-  [Ollama (Local LLM)]
+node "Server machine (JVM 17)" as SRV {
+  node "java -jar translator.jar\nport 8080" as JAR {
+    component "AuthFilter" as AF
+    component "TranslatorResource\n+ in-memory cache" as TR
+    component "CorsFilter" as CF
+    component "GeminiService /\nOllamaService" as LLM
+  }
+  node "Ollama (optional)\nlocalhost:11434" as OLL
 }
 
-[Chrome Extension] --> Server : HTTP POST /api/translate\n(Basic Auth)
-[Python CLI] --> Server : HTTP POST /api/translate
-[PHP Web App] --> Server : HTTP POST /api/translate
-[React Native App] --> Server : HTTP POST /api/translate
+node "Smartphone" as PH {
+  artifact "React Native app\n(Expo Go)" as RN
+}
 
-[TranslateResource] --> [Gemini API] : HTTPS (Remote)
-[TranslateResource] --> [Ollama (Local LLM)] : HTTP localhost:11434
+cloud "Tunnel (optional, ngrok)" as NG
+cloud "Google Cloud" as GC {
+  component "Gemini API\ngenerativelanguage.googleapis.com" as GEM
+}
+
+EXT --> AF : HTTP + Basic Auth
+PY --> AF : HTTP + Basic Auth
+PHP --> AF : HTTP + Basic Auth
+RN --> AF : HTTP + Basic Auth\n(Wi-Fi, LAN IP)
+RN ..> NG : HTTPS (if not on same Wi-Fi)
+NG ..> AF : forwards to :8080
+
+AF --> TR
+TR --> LLM
+TR ..> CF : response headers
+LLM --> GEM : HTTPS\nx-goog-api-key
+LLM ..> OLL : HTTP (LLM_PROVIDER=ollama)
+
+note bottom of SRV
+  Environment variables (never in Git):
+  GEMINI_API_KEY, GEMINI_MODEL(S), API_USER, API_PASS,
+  LLM_PROVIDER, OLLAMA_MODEL, PORT
+end note
+
 @enduml
