@@ -8,6 +8,9 @@
 A REST service that translates English text into Moroccan Arabic (Darija) using a large language model, together with four clients: a Chrome extension, a Python command-line tool, a PHP web page and a React Native mobile app.
 
 The backend is written in Java with Jakarta RESTful Web Services (Jersey) on an embedded Grizzly server. It supports Google Gemini and a local Ollama model, protects the endpoint with HTTP Basic authentication, and caches repeated translations in memory.
+## Demo video
+
+ [Watch the demo](https://drive.google.com/file/d/1dwPolpy07s578EmbrQbdSuHXyXNfwmUO/view?usp=sharing) 
 
 ## Table of contents
 
@@ -416,9 +419,7 @@ darija-translator/
 | Extension shows an old error | Reload the extension, clear its errors, and refresh the web page. |
 | Mobile app: network request failed | Use the server's LAN IP or a tunnel URL, not `localhost`, and allow port 8080 in the firewall. |
 
-## Demo video
 
-<!-- Add the link, for example: [Watch the demo](https://youtu.be/...) -->
 
 ## Author
 
